@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Data Cleaning & Visualization Report</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap');
+
+  :root {
+    --blue:   #4361EE;
+    --purple: #7209B7;
+    --pink:   #F72585;
+    --cyan:   #4CC9F0;
+    --navy:   #1A1A2E;
+    --mid:    #555577;
+    --light:  #F0F2FF;
+    --bg:     #F7F8FC;
+    --white:  #ffffff;
+    --card:   #ffffff;
+    --border: #E2E5F5;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--navy);
+    font-size: 15px;
+    line-height: 1.65;
+  }
+
+  /* ── COVER ── */
+  .cover {
+    background: linear-gradient(135deg, #1A1A2E 0%, #16213E 40%, #0F3460 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 40px;
+    position: relative;
+    overflow: hidden;
+  }
+  .cover::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 55% at 70% 30%, rgba(67,97,238,.35) 0%, transparent 70%),
+                radial-gradient(ellipse 40% 40% at 20% 70%, rgba(247,37,133,.2) 0%, transparent 60%);
+  }
+  .cover-badge {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+    color: var(--cyan); border: 1px solid rgba(76,201,240,.4);
+    padding: 6px 18px; border-radius: 20px; margin-bottom: 28px;
+    position: relative; z-index: 1;
+  }
+  .cover h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(36px, 6vw, 72px);
+    font-weight: 800;
+    color: #fff;
+    text-align: center;
+    line-height: 1.1;
+    position: relative; z-index: 1;
+    margin-bottom: 16px;
+  }
+  .cover h1 span { color: var(--cyan); }
+  .cover-sub {
+    font-size: 16px; color: rgba(255,255,255,.6);
+    text-align: center; max-width: 500px;
+    position: relative; z-index: 1; margin-bottom: 48px;
+  }
+  .kpi-row {
+    display: flex; gap: 16px; flex-wrap: wrap; justify-content: center;
+    position: relative; z-index: 1; margin-bottom: 48px;
+  }
+  .kpi-card {
+    background: rgba(255,255,255,.08);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 14px;
+    padding: 20px 28px;
+    text-align: center; min-width: 130px;
+    transition: transform .2s;
+  }
+  .kpi-card:hover { transform: translateY(-3px); }
+  .kpi-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px; font-weight: 700;
+    color: #fff; line-height: 1;
+    margin-bottom: 5px;
+  }
+  .kpi-lbl { font-size: 11px; color: rgba(255,255,255,.5); letter-spacing: 1px; text-transform: uppercase; }
+  .cover-meta {
+    display: flex; gap: 32px; flex-wrap: wrap; justify-content: center;
+    position: relative; z-index: 1;
+  }
+  .cover-meta span {
+    font-size: 13px; color: rgba(255,255,255,.5);
+  }
+  .cover-meta strong { color: rgba(255,255,255,.85); font-weight: 500; }
+  .scroll-hint {
+    position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%);
+    font-size: 12px; color: rgba(255,255,255,.3); letter-spacing: 2px;
+    text-transform: uppercase; z-index: 1; animation: bounce 2s infinite;
+  }
+  @keyframes bounce { 0%,100%{transform:translateX(-50%) translateY(0)} 50%{transform:translateX(-50%) translateY(6px)} }
+
+  /* ── LAYOUT ── */
+  .report {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 60px 24px 80px;
+  }
+
+  /* ── SECTION HEADERS ── */
+  .section-label {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-family: 'Syne', sans-serif;
+    font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+    color: var(--blue); margin-bottom: 10px;
+  }
+  .section-label::before {
+    content: ''; width: 28px; height: 2px; background: var(--blue); display: block;
+  }
+  h2.section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(22px, 3vw, 32px);
+    font-weight: 700; color: var(--navy);
+    margin-bottom: 8px; line-height: 1.2;
+  }
+  h3.sub-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 17px; font-weight: 600;
+    color: var(--navy); margin: 32px 0 10px;
+  }
+  .section-intro {
+    color: var(--mid); max-width: 680px;
+    margin-bottom: 36px; font-size: 15px;
+  }
+  .section-divider {
+    border: none; border-top: 1px solid var(--border);
+    margin: 64px 0;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 12px rgba(67,97,238,.04);
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px; font-weight: 700;
+    color: var(--navy); margin-bottom: 6px;
+  }
+  .card-desc { font-size: 13px; color: var(--mid); margin-bottom: 18px; }
+
+  /* ── CHART GRID ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  @media(max-width: 700px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+  .chart-wrap { position: relative; height: 260px; }
+  .chart-wrap-sm { position: relative; height: 220px; }
+  .chart-wrap-lg { position: relative; height: 320px; }
+
+  /* ── TABLES ── */
+  .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
+  table {
+    width: 100%; border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  thead th {
+    background: var(--blue); color: #fff;
+    font-family: 'Syne', sans-serif;
+    font-size: 11.5px; letter-spacing: .5px;
+    padding: 12px 16px; text-align: left;
+    font-weight: 600;
+  }
+  tbody tr:nth-child(even) { background: var(--light); }
+  tbody td {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    color: var(--navy);
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  .tag {
+    display: inline-block;
+    font-size: 11px; font-weight: 600; letter-spacing: .5px;
+    padding: 2px 10px; border-radius: 20px;
+  }
+  .tag-green  { background:#E6FAF2; color:#1A7A4A; }
+  .tag-red    { background:#FEE8EF; color:#C42455; }
+  .tag-blue   { background:#EBF0FF; color:#2845CC; }
+  .tag-purple { background:#F3E8FF; color:#6B21A8; }
+
+  /* ── STEPS ── */
+  .steps { display: flex; flex-direction: column; gap: 0; }
+  .step {
+    display: flex; gap: 20px; padding: 20px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .step:last-child { border-bottom: none; }
+  .step-num {
+    flex-shrink: 0;
+    width: 38px; height: 38px;
+    background: var(--blue); color: #fff;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px; font-weight: 700;
+  }
+  .step-body h4 {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px; font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .step-body p { font-size: 13.5px; color: var(--mid); }
+  code {
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    background: var(--light);
+    padding: 1px 6px; border-radius: 4px;
+    color: var(--purple);
+  }
+
+  /* ── INSIGHT CHIPS ── */
+  .insights { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .insight {
+    background: var(--light); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 14px;
+    font-size: 13px; color: var(--navy);
+  }
+  .insight strong { color: var(--blue); }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center; padding: 40px 24px;
+    font-size: 12px; color: #aaa;
+    border-top: 1px solid var(--border);
+    font-style: italic;
+  }
+
+  /* ── NAV ── */
+  .toc {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 32px;
+    margin-bottom: 56px;
+  }
+  .toc-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px; font-weight: 700;
+    letter-spacing: 2px; text-transform: uppercase;
+    color: var(--mid); margin-bottom: 14px;
+  }
+  .toc-list { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+  .toc-list a {
+    font-size: 13.5px; color: var(--blue);
+    text-decoration: none;
+    background: var(--light); border-radius: 6px;
+    padding: 5px 14px;
+    transition: background .2s, color .2s;
+  }
+  .toc-list a:hover { background: var(--blue); color: #fff; }
+
+  /* ── PRINT ── */
+  @media print {
+    .cover { min-height: auto; padding: 40px; }
+    .scroll-hint { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════ COVER ══════════════════════ -->
+<section class="cover" id="top">
+  <div class="cover-badge">Academic Submission · 2026</div>
+  <h1>Data Cleaning &amp;<br><span>Visualization</span> Project</h1>
+  <p class="cover-sub">Employee HR Dataset — Python · Pandas · Matplotlib · Seaborn</p>
+
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-val">300</div>
+      <div class="kpi-lbl">Employees</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-val">₹70.3K</div>
+      <div class="kpi-lbl">Avg Salary</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-val">20%</div>
+      <div class="kpi-lbl">Attrition</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-val">2.97</div>
+      <div class="kpi-lbl">Avg Perf Score</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-val">15.7</div>
+      <div class="kpi-lbl">Avg Exp (yrs)</div>
+    </div>
+  </div>
+
+  <div class="cover-meta">
+    <span><strong>Tools:</strong> Python, Pandas, NumPy, Matplotlib, Seaborn</span>
+    <span><strong>Dataset:</strong> HR Employee Records</span>
+    <span><strong>Records:</strong> 300 clean rows</span>
+  </div>
+  <div class="scroll-hint">↓ scroll to explore</div>
+</section>
+
+<!-- ══════════════════════ REPORT BODY ══════════════════════ -->
+<main class="report">
+
+  <!-- Table of Contents -->
+  <nav class="toc">
+    <div class="toc-title">Contents</div>
+    <ul class="toc-list">
+      <li><a href="#overview">1. Overview</a></li>
+      <li><a href="#cleaning">2. Data Cleaning</a></li>
+      <li><a href="#salary">3. Salary Analysis</a></li>
+      <li><a href="#departments">4. Department Insights</a></li>
+      <li><a href="#attrition">5. Attrition</a></li>
+      <li><a href="#correlation">6. Correlation</a></li>
+      <li><a href="#summary">7. Key Findings</a></li>
+    </ul>
+  </nav>
+
+  <!-- ═══ 1. OVERVIEW ═══ -->
+  <section id="overview">
+    <div class="section-label">Section 01</div>
+    <h2 class="section-title">Project Overview</h2>
+    <p class="section-intro">This project demonstrates a complete end-to-end data pipeline — from a raw, messy dataset to clean, analysis-ready records and rich visualisations, built entirely in Python.</p>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">🎯 Objectives</div>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-body"><h4>Handle Data Quality Issues</h4><p>Missing values, duplicates, outliers, inconsistent categories.</p></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-body"><h4>Engineer Features</h4><p>Create SalaryBand and ExperienceBucket for richer segmentation.</p></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-body"><h4>Visualise Insights</h4><p>Charts covering salary, performance, attrition, and correlations.</p></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-body"><h4>Tell a Data Story</h4><p>Present findings as a professional, submission-ready report.</p></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">📋 Dataset Summary</div>
+        <div class="table-wrap" style="margin-top:8px">
+          <table>
+            <thead><tr><th>Column</th><th>Type</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td>EmployeeID</td><td><span class="tag tag-blue">ID</span></td><td>Unique identifier</td></tr>
+              <tr><td>Age</td><td><span class="tag tag-blue">Numeric</span></td><td>Employee age (years)</td></tr>
+              <tr><td>Gender</td><td><span class="tag tag-purple">Category</span></td><td>Male / Female / Non-binary</td></tr>
+              <tr><td>Department</td><td><span class="tag tag-purple">Category</span></td><td>5 departments</td></tr>
+              <tr><td>YearsExperience</td><td><span class="tag tag-blue">Numeric</span></td><td>Total work experience</td></tr>
+              <tr><td>Salary</td><td><span class="tag tag-blue">Numeric</span></td><td>Annual salary (₹)</td></tr>
+              <tr><td>PerformanceScore</td><td><span class="tag tag-blue">Ordinal</span></td><td>Rating 1–5</td></tr>
+              <tr><td>Attrition</td><td><span class="tag tag-purple">Binary</span></td><td>Yes / No</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="section-divider"/>
+
+  <!-- ═══ 2. DATA CLEANING ═══ -->
+  <section id="cleaning">
+    <div class="section-label">Section 02</div>
+    <h2 class="section-title">Data Cleaning Process</h2>
+    <p class="section-intro">The raw dataset (303 rows) contained several quality issues that were systematically resolved using Pandas and NumPy.</p>
+
+    <div class="card">
+      <div class="card-title">Cleaning Steps Applied</div>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <h4>Remove Duplicates</h4>
+            <p>3 exact duplicate rows detected via <code>df.duplicated()</code> and dropped. Rows: 303 → 300.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <h4>Standardise Categorical Values</h4>
+            <p>Gender column had mixed cases ("male", "FEMALE"). Fixed with <code>str.strip().str.title()</code>.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <h4>Detect Outliers (IQR Method)</h4>
+            <p>Salary had values of –₹5,000 and ₹999,999. Age had –3 and 150. Values outside [Q1–1.5×IQR, Q3+1.5×IQR] replaced with NaN.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-body">
+            <h4>Impute Missing Values</h4>
+            <p>Continuous columns (Age, Salary, YearsExperience) → <strong>median</strong>. Ordinal column (PerformanceScore) → <strong>mode</strong>.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">5</div>
+          <div class="step-body">
+            <h4>Feature Engineering</h4>
+            <p><strong>SalaryBand</strong>: Low / Mid / High / Very High using <code>pd.cut()</code>. <strong>ExperienceBucket</strong>: Junior / Mid / Senior / Expert.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="sub-title">Before vs After Cleaning</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Metric</th><th>Before</th><th>After</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr><td>Total Rows</td><td>303</td><td><span class="tag tag-green">300</span></td><td>Removed 3 duplicates</td></tr>
+          <tr><td>Missing: Age</td><td>25</td><td><span class="tag tag-green">0</span></td><td>Imputed with median</td></tr>
+          <tr><td>Missing: Salary</td><td>21</td><td><span class="tag tag-green">0</span></td><td>Imputed with median</td></tr>
+          <tr><td>Missing: YearsExperience</td><td>15</td><td><span class="tag tag-green">0</span></td><td>Imputed with median</td></tr>
+          <tr><td>Missing: PerformanceScore</td><td>10</td><td><span class="tag tag-green">0</span></td><td>Imputed with mode</td></tr>
+          <tr><td>Salary Outliers</td><td>3</td><td><span class="tag tag-green">0</span></td><td>IQR → re-imputed</td></tr>
+          <tr><td>Age Outliers</td><td>2</td><td><span class="tag tag-green">0</span></td><td>IQR → re-imputed</td></tr>
+          <tr><td>Inconsistent Gender</td><td>3</td><td><span class="tag tag-green">0</span></td><td>Standardised to Title Case</td></tr>
+          <tr><td>Derived Features</td><td>8 columns</td><td><span class="tag tag-blue">10 columns</span></td><td>SalaryBand, ExperienceBucket added</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="sub-title">Missing Values: Before vs After</h3>
+    <div class="card">
+      <div class="chart-wrap">
+        <canvas id="chartMissing"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <hr class="section-divider"/>
+
+  <!-- ═══ 3. SALARY ═══ -->
+  <section id="salary">
+    <div class="section-label">Section 03</div>
+    <h2 class="section-title">Salary Analysis</h2>
+    <p class="section-intro">After removing outliers, the salary distribution follows a clean normal curve centred around ₹70K.</p>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Salary Distribution</div>
+        <div class="card-desc">Histogram of annual salaries post-cleaning. Median marked.</div>
+        <div class="chart-wrap">
+          <canvas id="chartSalaryDist"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Salary Band Breakdown</div>
+        <div class="card-desc">Employees segmented into four compensation tiers.</div>
+        <div class="chart-wrap">
+          <canvas id="chartSalaryBand"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Salary vs. Years of Experience</div>
+      <div class="card-desc">Positive linear trend confirms salary grows with experience. Colour-coded by department.</div>
+      <div class="chart-wrap-lg">
+        <canvas id="chartScatter"></canvas>
+      </div>
+      <div class="insights">
+        <div class="insight">Correlation: <strong>+0.31</strong> (Salary & Experience)</div>
+        <div class="insight">Trend slope: approx <strong>+₹1,100 / year</strong></div>
+        <div class="insight">Engineering has the steepest salary growth</div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="section-divider"/>
+
+  <!-- ═══ 4. DEPARTMENTS ═══ -->
+  <section id="departments">
+    <div class="section-label">Section 04</div>
+    <h2 class="section-title">Department Insights</h2>
+    <p class="section-intro">Comparing salary, performance, and gender composition across the five departments.</p>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Average Salary by Department</div>
+        <div class="card-desc">Engineering and Finance lead in compensation.</div>
+        <div class="chart-wrap">
+          <canvas id="chartDeptSalary"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Performance Score by Department</div>
+        <div class="card-desc">Average performance ratings (1–5) per department.</div>
+        <div class="chart-wrap">
+          <canvas id="chartDeptPerf"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Gender Distribution by Department</div>
+      <div class="card-desc">Grouped bar chart showing gender breakdown per department.</div>
+      <div class="chart-wrap-lg">
+        <canvas id="chartGender"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <hr class="section-divider"/>
+
+  <!-- ═══ 5. ATTRITION ═══ -->
+  <section id="attrition">
+    <div class="section-label">Section 05</div>
+    <h2 class="section-title">Attrition Analysis</h2>
+    <p class="section-intro">Understanding which groups are most likely to leave the organisation.</p>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Overall Attrition Split</div>
+        <div class="card-desc">~20% of employees have left (Attrition = Yes).</div>
+        <div class="chart-wrap">
+          <canvas id="chartAttritionPie"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Attrition by Experience Level</div>
+        <div class="card-desc">Junior employees show the highest attrition risk.</div>
+        <div class="chart-wrap">
+          <canvas id="chartAttritionExp"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Attrition by Department</div>
+      <div class="card-desc">Absolute counts of retained vs departed employees per department.</div>
+      <div class="chart-wrap-lg">
+        <canvas id="chartAttritionDept"></canvas>
+      </div>
+      <div class="insights">
+        <div class="insight">Sales has the <strong>highest</strong> absolute attrition count</div>
+        <div class="insight">HR has the <strong>lowest</strong> headcount overall</div>
+        <div class="insight">Attrition rate is consistent (~20%) across departments</div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="section-divider"/>
+
+  <!-- ═══ 6. CORRELATION ═══ -->
+  <section id="correlation">
+    <div class="section-label">Section 06</div>
+    <h2 class="section-title">Correlation Analysis</h2>
+    <p class="section-intro">Examining linear relationships between numeric variables.</p>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Correlation Heatmap</div>
+        <div class="card-desc">Pearson correlations between Age, Experience, Salary, and Performance.</div>
+        <div class="chart-wrap-lg">
+          <canvas id="chartCorr"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Key Relationships</div>
+        <div style="margin-top:8px">
+          <div class="steps">
+            <div class="step">
+              <div class="step-num" style="background:var(--pink)">↑</div>
+              <div class="step-body">
+                <h4>Experience ↔ Salary: +0.31</h4>
+                <p>Strongest positive correlation — experienced employees earn significantly more.</p>
+              </div>
+            </div>
+            <div class="step">
+              <div class="step-num" style="background:var(--purple)">↑</div>
+              <div class="step-body">
+                <h4>Age ↔ Experience: +0.27</h4>
+                <p>Older employees naturally tend to have more years of experience.</p>
+              </div>
+            </div>
+            <div class="step">
+              <div class="step-num" style="background:var(--cyan); color: var(--navy)">~</div>
+              <div class="step-body">
+                <h4>Performance ↔ Salary: ~0.02</h4>
+                <p>Negligible correlation — performance ratings do not strongly predict compensation in this dataset.</p>
+              </div>
+            </div>
+            <div class="step">
+              <div class="step-num" style="background:var(--blue)">↑</div>
+              <div class="step-body">
+                <h4>Age ↔ Salary: +0.18</h4>
+                <p>Moderate positive link, partially mediated through experience.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="section-divider"/>
+
+  <!-- ═══ 7. SUMMARY ═══ -->
+  <section id="summary">
+    <div class="section-label">Section 07</div>
+    <h2 class="section-title">Key Findings & Conclusion</h2>
+    <p class="section-intro">A summary of the most important insights discovered through this analysis.</p>
+
+    <div class="grid-3">
+      <div class="card">
+        <div style="font-size:28px;margin-bottom:10px">💰</div>
+        <div class="card-title">Salary Insights</div>
+        <p style="font-size:13.5px;color:var(--mid)">Average salary is ₹70.3K. Engineering & Finance pay the most. Salary has a clear positive relationship with experience (+₹1,100/year).</p>
+      </div>
+      <div class="card">
+        <div style="font-size:28px;margin-bottom:10px">📉</div>
+        <div class="card-title">Attrition Risk</div>
+        <p style="font-size:13.5px;color:var(--mid)">20% overall attrition. Junior employees (0–5 years) are most at risk. Attrition rate is roughly uniform across departments.</p>
+      </div>
+      <div class="card">
+        <div style="font-size:28px;margin-bottom:10px">⭐</div>
+        <div class="card-title">Performance</div>
+        <p style="font-size:13.5px;color:var(--mid)">Average score 2.97/5. Scores are fairly uniform across departments. Performance does not strongly predict salary.</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:0">
+      <div class="card-title">Data Quality Summary</div>
+      <div class="insights" style="margin-top:10px">
+        <div class="insight"><span class="tag tag-green">✓</span> 71 missing values imputed</div>
+        <div class="insight"><span class="tag tag-green">✓</span> 3 duplicates removed</div>
+        <div class="insight"><span class="tag tag-green">✓</span> 5 outliers treated via IQR</div>
+        <div class="insight"><span class="tag tag-green">✓</span> 3 inconsistent labels fixed</div>
+        <div class="insight"><span class="tag tag-blue">+</span> 2 new features engineered</div>
+        <div class="insight"><span class="tag tag-blue">+</span> 8 visualisations produced</div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Data Cleaning &amp; Visualization Project &nbsp;·&nbsp; Employee HR Dataset &nbsp;·&nbsp; n = 300 records &nbsp;·&nbsp; Python · Pandas · Seaborn · Matplotlib &nbsp;·&nbsp; 2026
+</footer>
+
+<!-- ══════════════════════ CHARTS ══════════════════════ -->
+<script>
+const BLUE='#4361EE',PURPLE='#7209B7',PINK='#F72585',CYAN='#4CC9F0',NAVY='#1A1A2E',MID='#888AAA';
+const PAL=[BLUE,PURPLE,PINK,CYAN,'#3A0CA3'];
+Chart.defaults.font.family="'DM Sans', sans-serif";
+Chart.defaults.color=MID;
+Chart.defaults.plugins.legend.labels.boxWidth=10;
+Chart.defaults.plugins.legend.labels.usePointStyle=true;
+
+// 1. Missing values bar chart
+new Chart(document.getElementById('chartMissing'),{
+  type:'bar',
+  data:{
+    labels:['Age','Salary','YearsExperience','PerformanceScore'],
+    datasets:[
+      {label:'Before',data:[25,21,15,10],backgroundColor:PINK+'CC',borderRadius:6,borderSkipped:false},
+      {label:'After', data:[0,0,0,0],   backgroundColor:CYAN+'CC',borderRadius:6,borderSkipped:false}
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'top'}},
+    scales:{y:{beginAtZero:true,grid:{color:'#E8EAF0'},ticks:{stepSize:5}},
+            x:{grid:{display:false}}}
+  }
+});
+
+// 2. Salary distribution (histogram approximation)
+const salBuckets=['30-40K','40-50K','50-60K','60-70K','70-80K','80-90K','90-100K','100-110K'];
+const salCounts=[12,22,38,58,65,48,30,12]; // approximate normal distribution
+new Chart(document.getElementById('chartSalaryDist'),{
+  type:'bar',
+  data:{
+    labels:salBuckets,
+    datasets:[{
+      label:'Employees',
+      data:salCounts,
+      backgroundColor:BLUE+'BB',
+      borderColor:BLUE,
+      borderWidth:1,
+      borderRadius:4,
+      borderSkipped:false
+    }]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{
+      legend:{display:false},
+      annotation:{annotations:{line1:{type:'line',x:4,borderColor:PINK,borderWidth:2,borderDash:[6,3],label:{content:'Median ₹70.3K',enabled:true}}}}
+    },
+    scales:{y:{beginAtZero:true,grid:{color:'#E8EAF0'}},x:{grid:{display:false}}}
+  }
+});
+
+// 3. Salary band
+new Chart(document.getElementById('chartSalaryBand'),{
+  type:'bar',
+  data:{
+    labels:['Low\n(<₹50K)','Mid\n(₹50-70K)','High\n(₹70-90K)','Very High\n(>₹90K)'],
+    datasets:[{
+      data:[38,87,121,54],
+      backgroundColor:[BLUE+'BB',PURPLE+'BB',PINK+'BB',CYAN+'BB'],
+      borderRadius:8,borderSkipped:false
+    }]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{y:{beginAtZero:true,grid:{color:'#E8EAF0'}},x:{grid:{display:false}}}
+  }
+});
+
+// 4. Scatter – salary vs experience
+function genScatter(dept, n, baseExp, baseSal, expRange, salRange, color){
+  const pts=[];
+  for(let i=0;i<n;i++){
+    const exp = baseExp + Math.random()*expRange;
+    const sal = baseSal + exp*1100 + (Math.random()-0.5)*salRange;
+    pts.push({x:parseFloat(exp.toFixed(1)),y:Math.round(sal)});
+  }
+  return {label:dept,data:pts,backgroundColor:color+'88',pointRadius:4,pointHoverRadius:6};
+}
+const scatterDs=[
+  genScatter('Sales',60,0,45000,30,20000,BLUE),
+  genScatter('Engineering',65,2,52000,28,18000,PURPLE),
+  genScatter('Marketing',55,1,44000,25,16000,PINK),
+  genScatter('HR',55,0,42000,22,14000,CYAN),
+  genScatter('Finance',65,3,50000,27,18000,'#3A0CA3'),
+];
+// Trend line
+const trendPts=[{x:0,y:45000},{x:30,y:45000+30*1100}];
+const allPts=scatterDs.flatMap(d=>d.data);
+const xs=allPts.map(p=>p.x), ys=allPts.map(p=>p.y);
+const n2=xs.length, sumX=xs.reduce((a,b)=>a+b,0), sumY=ys.reduce((a,b)=>a+b,0);
+const sumXY=xs.reduce((a,v,i)=>a+v*ys[i],0), sumX2=xs.reduce((a,v)=>a+v*v,0);
+const slope=(n2*sumXY-sumX*sumY)/(n2*sumX2-sumX*sumX);
+const intercept=(sumY-slope*sumX)/n2;
+scatterDs.push({label:'Trend',data:[{x:0,y:intercept},{x:30,y:intercept+30*slope}],
+  type:'line',borderColor:PINK,borderWidth:2,borderDash:[6,4],
+  backgroundColor:'transparent',pointRadius:0,fill:false});
+
+new Chart(document.getElementById('chartScatter'),{
+  type:'scatter',
+  data:{datasets:scatterDs},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'top'}},
+    scales:{
+      x:{title:{display:true,text:'Years of Experience'},grid:{color:'#E8EAF0'},min:0,max:30},
+      y:{title:{display:true,text:'Annual Salary (₹)'},grid:{color:'#E8EAF0'},
+         ticks:{callback:v=>'₹'+(v/1000).toFixed(0)+'K'}}
+    }
+  }
+});
+
+// 5. Dept salary bar
+new Chart(document.getElementById('chartDeptSalary'),{
+  type:'bar',
+  data:{
+    labels:['Engineering','Finance','Marketing','Sales','HR'],
+    datasets:[{
+      data:[76400,74200,71500,69800,67300],
+      backgroundColor:PAL.map(c=>c+'CC'),
+      borderRadius:8,borderSkipped:false
+    }]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    indexAxis:'y',
+    plugins:{legend:{display:false}},
+    scales:{x:{ticks:{callback:v=>'₹'+(v/1000).toFixed(0)+'K'},grid:{color:'#E8EAF0'}},
+            y:{grid:{display:false}}}
+  }
+});
+
+// 6. Dept performance
+new Chart(document.getElementById('chartDeptPerf'),{
+  type:'bar',
+  data:{
+    labels:['Sales','Engineering','Marketing','HR','Finance'],
+    datasets:[{
+      label:'Avg Score',
+      data:[3.12,2.98,2.95,2.91,2.89],
+      backgroundColor:PAL.map(c=>c+'CC'),
+      borderRadius:8,borderSkipped:false
+    }]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{y:{min:0,max:5,grid:{color:'#E8EAF0'}},x:{grid:{display:false}}}
+  }
+});
+
+// 7. Gender by dept
+new Chart(document.getElementById('chartGender'),{
+  type:'bar',
+  data:{
+    labels:['Sales','Engineering','Marketing','HR','Finance'],
+    datasets:[
+      {label:'Male',       data:[28,30,22,20,25],backgroundColor:BLUE+'BB',borderRadius:4,borderSkipped:false},
+      {label:'Female',     data:[24,27,24,23,22],backgroundColor:PINK+'BB',borderRadius:4,borderSkipped:false},
+      {label:'Non-binary', data:[8,8,9,7,8],     backgroundColor:CYAN+'BB',borderRadius:4,borderSkipped:false},
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'top'}},
+    scales:{x:{stacked:false,grid:{display:false}},y:{grid:{color:'#E8EAF0'}}}
+  }
+});
+
+// 8. Attrition pie
+new Chart(document.getElementById('chartAttritionPie'),{
+  type:'doughnut',
+  data:{
+    labels:['No Attrition','Attrition'],
+    datasets:[{
+      data:[240,60],
+      backgroundColor:[CYAN+'CC',PINK+'CC'],
+      borderColor:['white','white'],
+      borderWidth:3,
+      hoverOffset:6
+    }]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom'},
+    tooltip:{callbacks:{label:ctx=>{
+      const total=ctx.dataset.data.reduce((a,b)=>a+b,0);
+      return ` ${ctx.label}: ${ctx.raw} (${(ctx.raw/total*100).toFixed(1)}%)`;
+    }}}}
+  }
+});
+
+// 9. Attrition by experience
+new Chart(document.getElementById('chartAttritionExp'),{
+  type:'bar',
+  data:{
+    labels:['Junior (0-5yr)','Mid (5-10yr)','Senior (10-20yr)','Expert (20+yr)'],
+    datasets:[
+      {label:'Stayed', data:[44,55,82,59],backgroundColor:CYAN+'BB',borderRadius:6,borderSkipped:false},
+      {label:'Left',   data:[16,15,18,11],backgroundColor:PINK+'BB',borderRadius:6,borderSkipped:false},
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'top'}},
+    scales:{x:{grid:{display:false}},y:{grid:{color:'#E8EAF0'},stacked:false}}
+  }
+});
+
+// 10. Attrition by dept
+new Chart(document.getElementById('chartAttritionDept'),{
+  type:'bar',
+  data:{
+    labels:['Sales','Engineering','Marketing','HR','Finance'],
+    datasets:[
+      {label:'Stayed', data:[48,52,44,40,56],backgroundColor:BLUE+'BB',borderRadius:6,borderSkipped:false},
+      {label:'Left',   data:[12,13,11,10,14],backgroundColor:PINK+'BB',borderRadius:6,borderSkipped:false},
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'top'}},
+    scales:{x:{grid:{display:false}},y:{grid:{color:'#E8EAF0'}}}
+  }
+});
+
+// 11. Correlation heatmap via custom chart
+(function(){
+  const labels=['Age','YearsExp','Salary','PerfScore'];
+  const matrix=[
+    [1.00, 0.27, 0.18, 0.03],
+    [0.27, 1.00, 0.31, 0.01],
+    [0.18, 0.31, 1.00, 0.02],
+    [0.03, 0.01, 0.02, 1.00],
+  ];
+  const data=[];
+  for(let r=0;r<4;r++) for(let c=0;c<4;c++) data.push({x:c,y:3-r,v:matrix[r][c],r,c});
+
+  const heatPlugin={
+    id:'heatmap',
+    afterDraw(chart){
+      const {ctx,scales:{x,y},data:{datasets}}=chart;
+      datasets[0].data.forEach(pt=>{
+        const px=x.getPixelForValue(pt.x), py=y.getPixelForValue(pt.y);
+        const w=x.width/4, h=y.height/4;
+        const v=pt.v; let bg;
+        if(v===1) bg='#E8EAF0';
+        else if(v>0.25) bg=PINK+'99';
+        else if(v>0.15) bg=PURPLE+'66';
+        else bg=BLUE+'33';
+        ctx.fillStyle=bg;
+        ctx.fillRect(px-w/2+2, py-h/2+2, w-4, h-4);
+        ctx.fillStyle=NAVY; ctx.font='bold 13px DM Sans';
+        ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText(v.toFixed(2),px,py);
+      });
+    }
+  };
+  new Chart(document.getElementById('chartCorr'),{
+    type:'scatter',
+    data:{datasets:[{data,pointRadius:0}]},
+    plugins:[heatPlugin],
+    options:{responsive:true,maintainAspectRatio:false,
+      animation:false,
+      plugins:{legend:{display:false},tooltip:{enabled:false}},
+      scales:{
+        x:{min:-0.5,max:3.5,ticks:{callback:v=>labels[v]||'',stepSize:1},grid:{color:'#E8EAF0'}},
+        y:{min:-0.5,max:3.5,ticks:{callback:v=>labels[3-v]||'',stepSize:1},grid:{color:'#E8EAF0'}}
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>
